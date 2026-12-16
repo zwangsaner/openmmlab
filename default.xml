@@ -6,10 +6,11 @@
   <remote name="upstream" fetch="https://github.com/open-mmlab" />
   <default remote="origin" revision="refs/heads/dev" sync-j="4" />
 
-  <project name="mmengine" groups="forks" />
-  <project name="mmcv" groups="forks" />
-  <project name="mmdetection" groups="forks" />
-  <project name="mmdetection3d" groups="forks" />
+  <!-- Only sync-main projects may fast-forward main on the fork. -->
+  <project name="mmengine" groups="forks,sync-main" />
+  <project name="mmcv" groups="forks,sync-main" />
+  <project name="mmdetection" groups="forks,sync-main" />
+  <project name="mmdetection3d" groups="forks,sync-main" />
 
   <!-- Repo loads hook scripts from a synced project. Reuse this repository. -->
   <project name="openmmlab" path=".openmmlab-hooks" revision="refs/heads/main" />
