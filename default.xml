@@ -3,10 +3,15 @@
   <remote name="origin"
           fetch="https://github.com/zwangsaner"
           pushurl="ssh://git@github.com/zwangsaner" />
+  <remote name="upstream" fetch="https://github.com/open-mmlab" />
   <default remote="origin" revision="refs/heads/main" sync-j="4" />
 
-  <project name="mmengine" />
-  <project name="mmcv" />
-  <project name="mmdetection" />
-  <project name="mmdetection3d" />
+  <project name="mmengine" groups="forks" />
+  <project name="mmcv" groups="forks" />
+  <project name="mmdetection" groups="forks" />
+  <project name="mmdetection3d" groups="forks" />
+
+  <!-- Repo loads hook scripts from a synced project. Reuse this repository. -->
+  <project name="openmmlab" path=".openmmlab-hooks" />
+  <repo-hooks in-project="openmmlab" enabled-list="post-sync" />
 </manifest>
