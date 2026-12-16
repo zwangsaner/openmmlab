@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="origin"
+          fetch="https://github.com/zwangsaner"
+          pushurl="ssh://git@github.com/zwangsaner" />
+  <default remote="origin" revision="refs/heads/main" sync-j="4" />
+
+  <project name="mmengine" />
+  <project name="mmcv" />
+  <project name="mmdetection" />
+  <project name="mmdetection3d" />
+</manifest>

@@ -1,0 +1,6 @@
+# Repo metadata and independent Git checkouts
+/.repo/
+/mmengine/
+/mmcv/
+/mmdetection/
+/mmdetection3d/
