@@ -1,7 +1,8 @@
 # OpenMMLab
 
-用 [Repo](https://gerrit.googlesource.com/git-repo/) 同步四个 OpenMMLab fork，并自动配置官方 `upstream`。
-[default.xml](default.xml) 跟踪各 fork 的 `main` 分支。每个项目都有独立的 Git 历史，`origin` 通过 HTTPS 拉取、SSH 推送。
+[default.xml](default.xml) 跟踪四个 fork 的 `dev` 分支。个人修改提交到 `dev`，`main` 留给官方版本。管理仓库本身使用 `main`。
+
+运行 `repo sync` 时，[Repo](https://gerrit.googlesource.com/git-repo/) 先按清单同步 `origin/dev`，然后并行抓取各仓库的 `upstream/*`。上游抓取只更新远端跟踪引用，不合并、变基或推送代码。
 
 | 本地目录 | 个人 fork `origin` | 官方仓库 `upstream` |
 | --- | --- | --- |
@@ -23,39 +24,51 @@ repo sync
 
 首次在终端同步时，Repo 会询问是否允许运行 [post-sync.py](post-sync.py)。确认信任该清单后，输入 `always` 可在这个工作区记住选择，输入 `yes` 仅允许运行一次。非交互环境可在审阅脚本后使用 `repo sync --verify`，显式允许本次运行。详见 [Repo 钩子授权说明](https://gerrit.googlesource.com/git-repo/+/HEAD/docs/repo-hooks.md#approvals)。
 
-已有工作区直接运行一次完整的 `repo sync` 即可。Repo 会将本管理仓库检出到 `.openmmlab-hooks/`，从中加载脚本。脚本只给 `forks` 组内已检出的项目添加缺失的 `upstream`，保留自定义地址，不拉取或合并官方代码。
+Repo 会把管理仓库检出到 `.openmmlab-hooks/`，从中加载脚本。脚本自动补齐缺失的 `upstream`，保留已有的自定义地址。某个上游抓取失败时会显示警告，其他项目仍会继续。
 
-如果还要在工作区根目录编辑清单，把第一行换成 `git clone git@github.com:zwangsaner/openmmlab.git`。根目录的 Git 仓库管理清单、钩子和说明，各项目分别提交。
-
-## 查看上游更新
-
-在工作区根目录用 `-g forks` 只选中四个 fork，跳过钩子目录。
+新工作区首次同步后通常处于分离 HEAD 状态。要在全新检出中建立本地分支并开始开发，执行一次以下命令。
 
 ```bash
-# 检查每个 fork 的官方地址
-repo forall -g forks -p -c 'git remote get-url upstream'
-
-# 拉取官方分支，查看官方 main 中尚未合入个人 fork 的提交
-repo forall -g forks -c 'git fetch --no-tags upstream'
-repo forall -g forks -p -c 'git log --oneline origin/main..upstream/main'
+repo forall -g forks -e -c 'git branch --track main origin/main && git switch -c dev --track origin/dev'
 ```
+
+如果还要在工作区根目录编辑清单，把建目录的 `mkdir openmmlab` 换成 `git clone git@github.com:zwangsaner/openmmlab.git`。根目录的 Git 仓库管理清单、钩子和说明，各项目分别提交。
 
 ## 日常开发
 
-在工作区根目录执行 `repo status` 查看改动，执行 `repo sync` 同步全部项目。只更新一个项目可以用 `repo sync mmengine`。
-
-首次同步后项目通常处于分离 HEAD 状态。以 MMEngine 为例，先建开发分支，再在项目内提交和推送。
+在 `dev` 上运行 `repo sync`。如果切到本地 `main` 查看代码，请先切回 `dev` 再同步，否则 Repo 可能会用清单指定的开发版本更新当前分支。批量执行 Git 命令时，用 `-g forks` 跳过钩子目录。
 
 ```bash
-repo start fix-runner mmengine
-cd mmengine
-# 修改代码并用 git add、git commit 提交后
-git push origin HEAD
+repo status
+repo sync
+
+# 查看官方 main 中个人 main 尚未包含的提交
+repo forall -g forks -p -c 'git log --oneline origin/main..upstream/main'
+
+# 查看 dev 相对官方 main 的个人提交
+git -C mmengine log --oneline upstream/main..dev
+
+# 在 mmengine 里提交修改后，推送个人开发分支
+git -C mmengine push origin dev
+```
+
+钩子会处理所有已检出的 `forks` 项目，包括执行 `repo sync mmengine` 时。使用 `repo sync -l` 可离线同步，使用 `repo sync --no-verify` 可跳过本次钩子。
+
+## 手动跟进官方 main
+
+官方发布新提交后，确认差异，再按需从工作区根目录执行以下命令。它会将各 fork 和本地的 `main` 快进到官方 `main`，保留 `dev`。如果主分支已分叉，普通推送会拒绝覆盖，请先检查差异。
+
+```bash
+repo forall -g forks -p -v -c '
+  git fetch --no-tags --refmap= upstream refs/heads/main:refs/remotes/upstream/main &&
+  git push origin refs/remotes/upstream/main:refs/heads/main &&
+  git fetch --no-tags origin refs/heads/main:refs/heads/main
+'
 ```
 
 ## 添加 fork
 
-例如，将 `open-mmlab/mmsegmentation` 以原名 fork 到 `zwangsaner` 后，在 [default.xml](default.xml) 的其他 fork 旁添加一行。
+例如，将 `open-mmlab/mmsegmentation` 以原名 fork 到 `zwangsaner` 后，先从该 fork 的主分支创建远端 `dev`，再在 [default.xml](default.xml) 的其他 fork 旁添加一行。
 
 ```xml
 <project name="mmsegmentation" groups="forks" />
